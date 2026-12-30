@@ -92,9 +92,9 @@ describe("renderMarkdown", () => {
     vi.unstubAllGlobals();
   });
 
-  it("styles recognized Pi status labels without changing their searchable text", () => {
+  it("prefixes Pi status labels with decorative icons without changing searchable text", () => {
     const source = [
-      "**Result:** [[Passed 12/12]] and [[Failed: 2 tests]]. [[Project note]]",
+      "**Result:** [[Passed 12/12]] and [[Failed: 2 tests]]. [[Needs you]]. [[Project note]]",
       "`[[Done]]`, \\[[Pending]], and [reference [[Ready]]](https://example.com)",
       "```text\n[[Live]]\n```",
     ].join("\n\n");
@@ -102,7 +102,14 @@ describe("renderMarkdown", () => {
     const styled = parseHTML(renderMarkdown(source, { piEmphasis: true }));
     expect(styled.querySelector(".pi-status-pill--success")?.textContent).toBe("[[Passed 12/12]]");
     expect(styled.querySelector(".pi-status-pill--error")?.textContent).toBe("[[Failed: 2 tests]]");
-    expect(styled.querySelectorAll(".pi-status-pill")).toHaveLength(2);
+    const pills = [...styled.querySelectorAll(".pi-status-pill")];
+    expect(pills).toHaveLength(3);
+    const prefixes = pills.map((pill) => pill.firstElementChild);
+    for (const icon of prefixes) {
+      expect(icon).toBeInstanceOf(SVGElement);
+      expect(icon?.getAttribute("aria-hidden")).toBe("true");
+    }
+    expect(new Set(prefixes.map((icon) => icon?.innerHTML)).size).toBe(3);
     expect(styled.textContent).toBe(plain.textContent);
     expect(parseHTML(renderMarkdown(source)).querySelector(".pi-status-pill")).toBeNull();
   });

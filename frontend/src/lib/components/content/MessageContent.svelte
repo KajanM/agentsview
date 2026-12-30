@@ -988,6 +988,13 @@
   .pi-emphasis :global(.pi-status-pill--owner) {
     --pill-accent: var(--accent-purple);
   }
+  .pi-emphasis :global(.pi-status-icon) {
+    display: inline-block;
+    width: 0.9em;
+    height: 0.9em;
+    margin-inline-end: 0.25em;
+    vertical-align: -0.08em;
+  }
   .pi-emphasis :global(.pi-status-delimiter) {
     display: none;
   }
