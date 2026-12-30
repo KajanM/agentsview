@@ -793,6 +793,10 @@ ______________________________________________________________________
 Building requires Go 1.27.5+ (CGO) and Bun 1.4.5. Frontend unit and end-to-end
 tests also require Node.js (26.12.1 in CI).
 
+On Linux (amd64 or arm64), `scripts/install-go.sh` installs the version from
+`go.mod` without sudo. It verifies the download against Go's published checksum
+and links `go` and `gofmt` into `~/.local/bin`, which must be on `PATH`.
+
 ```bash
 make dev            # Go server (dev mode)
 make frontend-dev   # Vite+ dev server (run alongside make dev)
