@@ -745,6 +745,10 @@ Each message header displays the role label, a timestamp, and a **copy button**
 that appears on hover. Click the copy button to copy the full message content to
 your clipboard; a checkmark confirms the copy for 1.5 seconds.
 
+Pi assistant replies show recognized markers such as `[[Done]]` and
+`[[Needs you]]` as colored status pills and tint bold text. Code, unknown
+markers, copied Markdown, and exports keep their original content.
+
 File links in message text, skill blocks, and pinned messages render as
 non-clickable inline code (with differing link targets shown beside them in
 gray), while web links and AgentsView session and message links remain

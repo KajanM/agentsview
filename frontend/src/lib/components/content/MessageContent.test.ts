@@ -241,6 +241,20 @@ describe("MessageContent", () => {
     expect((await show()).textContent).not.toContain("rotate the signing key");
   });
 
+  it("styles Pi assistant pills while preserving the text that Find indexes", async () => {
+    const content = "**Result:** [[Done]]. Next: review the changes.";
+    const source = message({ content });
+    await render(source, { session: session({ agent: "pi" }) });
+    await render(message({ content, role: "user" }), { session: session({ agent: "pi" }) });
+    await render(message({ content }), { session: session({ agent: "claude" }) });
+
+    const [piReply] = document.querySelectorAll(".message .text-content");
+    expect(piReply?.querySelector(".pi-status-pill--success")?.textContent).toBe("[[Done]]");
+    expect(document.querySelectorAll(".pi-status-pill")).toHaveLength(1);
+    expect(domText(piReply!)).toBe(collectSearchBlocks(source)[0]!.text);
+    expect(domText(piReply!)).toBe("Result: [[Done]]. Next: review the changes.\n");
+  });
+
   it("searches the text a file link is shown as", async () => {
     const source = message({ content: "See [tip.py](/home/me/app/tip.py:12)." });
     await render(source);

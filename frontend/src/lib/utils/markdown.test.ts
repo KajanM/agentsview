@@ -92,6 +92,21 @@ describe("renderMarkdown", () => {
     vi.unstubAllGlobals();
   });
 
+  it("styles recognized Pi status labels without changing their searchable text", () => {
+    const source = [
+      "**Result:** [[Passed 12/12]] and [[Failed: 2 tests]]. [[Project note]]",
+      "`[[Done]]`, \\[[Pending]], and [reference [[Ready]]](https://example.com)",
+      "```text\n[[Live]]\n```",
+    ].join("\n\n");
+    const plain = parseHTML(renderMarkdown(source));
+    const styled = parseHTML(renderMarkdown(source, { piEmphasis: true }));
+    expect(styled.querySelector(".pi-status-pill--success")?.textContent).toBe("[[Passed 12/12]]");
+    expect(styled.querySelector(".pi-status-pill--error")?.textContent).toBe("[[Failed: 2 tests]]");
+    expect(styled.querySelectorAll(".pi-status-pill")).toHaveLength(2);
+    expect(styled.textContent).toBe(plain.textContent);
+    expect(parseHTML(renderMarkdown(source)).querySelector(".pi-status-pill")).toBeNull();
+  });
+
   describe("block elements", () => {
     it("preserves prose around separated blockquotes", () => {
       const dom = parseHTML(

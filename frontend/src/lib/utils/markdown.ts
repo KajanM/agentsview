@@ -11,6 +11,7 @@ import {
 import DOMPurify from "dompurify";
 import { LRUCache } from "./cache.js";
 import { replaceFileLinks } from "./file-links.js";
+import { piEmphasisRenderer, piEmphasisTokens } from "./pi-emphasis.js";
 import {
   applyMarkdownAlerts,
   escapeHtml as escapeHTML,
@@ -798,6 +799,7 @@ function createParser(renderUnknownXmlBlocksAsPreformatted: boolean): Marked {
   instance.use({
     renderer: markdownAlertRenderer(ALERT_LABELS),
     extensions: [
+      piEmphasisRenderer,
       ...(renderUnknownXmlBlocksAsPreformatted ? [unknownXmlBlockExtension()] : []),
       bashWrapperExtension("bashInput", "bash-input", "!", "shell"),
       bashWrapperExtension("bashStdout", "bash-stdout", "", ""),
@@ -988,26 +990,26 @@ function isMarkdownToken(value: unknown): value is MarkdownToken {
   );
 }
 
-function escapeTokenValue(value: unknown): unknown {
+function escapeTokenValue(value: unknown, piEmphasis: boolean): unknown {
   if (Array.isArray(value)) {
-    return value.map((entry) => escapeTokenValue(entry));
+    return value.map((entry) => escapeTokenValue(entry, piEmphasis));
   }
   if (isMarkdownToken(value)) {
-    return escapeCustomXmlToken(value);
+    return escapeCustomXmlToken(value, piEmphasis);
   }
   if (value && typeof value === "object") {
     const next = {
       ...(value as Record<string, unknown>),
     };
     for (const [key, entry] of Object.entries(next)) {
-      next[key] = escapeTokenValue(entry);
+      next[key] = escapeTokenValue(entry, piEmphasis);
     }
     return next;
   }
   return value;
 }
 
-function escapeCustomXmlToken(token: MarkdownToken): MarkdownToken {
+function escapeCustomXmlToken(token: MarkdownToken, piEmphasis: boolean): MarkdownToken {
   if (token.type === "html") {
     const shown = showLiteralTags(token.raw);
     if (shown === token.raw && (token.block || !TABLE_TAG.test(token.raw))) return token;
@@ -1030,25 +1032,22 @@ function escapeCustomXmlToken(token: MarkdownToken): MarkdownToken {
     return toEscapedTextToken(token.raw!);
   }
 
+  const emphasizeChildren = piEmphasis && token.type !== "link" && token.type !== "image";
   const next: MarkdownToken = { ...token };
   for (const [key, value] of Object.entries(next)) {
-    next[key] = escapeTokenValue(value);
+    next[key] = escapeTokenValue(value, emphasizeChildren);
   }
-
+  if (piEmphasis && token.type === "text" && !token.tokens && typeof token.text === "string") {
+    const tokens = piEmphasisTokens(token.text);
+    if (tokens) next.tokens = tokens;
+  }
   return next;
-}
-
-function escapeCustomXmlTokens(tokens: MarkdownToken[]): MarkdownToken[] {
-  return tokens.map((token) => escapeCustomXmlToken(token));
-}
-
-function escapeCustomXmlTags(text: string, markdownParser: Marked): MarkdownToken[] {
-  const tokens = markdownParser.lexer(text.trimEnd()) as MarkdownToken[];
-  return escapeCustomXmlTokens(tokens);
 }
 
 export interface MarkdownRenderOptions {
   renderUnknownXmlBlocksAsPreformatted?: boolean;
+  /** Style recognized status pills in Pi assistant prose. */
+  piEmphasis?: boolean;
   /**
    * Show links that name files as plain code instead of links, and GitHub alert
    * quotes such as `> [!NOTE]` as callouts.
@@ -1071,13 +1070,18 @@ export function renderMarkdown(text: string, options: MarkdownRenderOptions = {}
   const renderUnknownXmlBlocksAsPreformatted =
     options.renderUnknownXmlBlocksAsPreformatted === true;
   const fileLinksAsText = options.fileLinksAsText === true;
-  const modeIndex = (renderUnknownXmlBlocksAsPreformatted ? 1 : 0) + (fileLinksAsText ? 2 : 0);
+  const piEmphasis = options.piEmphasis === true;
+  const modeIndex =
+    (renderUnknownXmlBlocksAsPreformatted ? 1 : 0) +
+    (fileLinksAsText ? 2 : 0) +
+    (piEmphasis ? 4 : 0);
   const cached = cache.get(text)?.[modeIndex];
   if (cached !== undefined) return cached;
 
   const resolvedText = resolveAssetURLs(text);
   const markdownParser = renderUnknownXmlBlocksAsPreformatted ? preformattedParser : parser;
-  const resolved = escapeCustomXmlTags(resolvedText, markdownParser);
+  const tokens = markdownParser.lexer(resolvedText.trimEnd()) as MarkdownToken[];
+  const resolved = tokens.map((token) => escapeCustomXmlToken(token, piEmphasis));
   if (fileLinksAsText) applyMarkdownAlerts(resolved);
   const html = markdownParser.parser(resolved) as string;
   const safe = DOMPurify.sanitize(fileLinksAsText ? showFileLinksAsText(html) : html);

@@ -155,6 +155,8 @@
       : (sessions.sessions.find((s) => s.id === message.session_id) ?? sessions.activeSession),
   );
 
+  let piEmphasis = $derived(message.role === "assistant" && owningSession?.agent === "pi");
+
   const INLINE_TEAMMATE_MESSAGE_RE =
     /<teammate-message\b[^>]*\bteammate_id\s*=\s*(?:"[^"]+"|'[^']+'|[^\s>]+)[^>]*>[\s\S]*?<\/teammate-message\s*>/;
   let hasInlineTeammateMessage = $derived(
@@ -535,6 +537,7 @@
         {:else if showText}
           <div
             class="text-content markdown"
+            class:pi-emphasis={piEmphasis}
             {@attach searchBlock(searchKey)}
             use:highlightCodeFences={{ content: segment.content }}
             use:loadAssetImages={segment.content}
@@ -542,6 +545,7 @@
             {@html renderMarkdown(segment.content, {
               renderUnknownXmlBlocksAsPreformatted: ui.renderUnknownXmlBlocksAsPreformatted,
               fileLinksAsText: true,
+              piEmphasis,
             })}
           </div>
         {/if}
@@ -950,6 +954,42 @@
   }
   .markdown :global(strong) {
     font-weight: 600;
+  }
+  .pi-emphasis :global(strong) {
+    color: var(--role-assistant-ink);
+  }
+  .pi-emphasis :global(.pi-status-pill) {
+    --pill-accent: var(--accent-blue);
+    display: inline-block;
+    padding-inline: 0.5em;
+    border-radius: 1em;
+    background: color-mix(in srgb, var(--pill-accent) 21%, var(--assistant-bg));
+    color: var(--text-primary);
+    font-weight: 600;
+    overflow-wrap: anywhere;
+  }
+  .pi-emphasis :global(.pi-status-pill--success) {
+    --pill-accent: var(--accent-green);
+  }
+  .pi-emphasis :global(.pi-status-pill--warning) {
+    --pill-accent: var(--accent-amber);
+  }
+  .pi-emphasis :global(.pi-status-pill--error),
+  .pi-emphasis :global(.pi-status-pill--danger) {
+    --pill-accent: var(--accent-red);
+  }
+  .pi-emphasis :global(.pi-status-pill--danger) {
+    background: var(--accent-red);
+    color: var(--accent-red-foreground);
+  }
+  .pi-emphasis :global(.pi-status-pill--mode) {
+    --pill-accent: var(--accent-cyan);
+  }
+  .pi-emphasis :global(.pi-status-pill--owner) {
+    --pill-accent: var(--accent-purple);
+  }
+  .pi-emphasis :global(.pi-status-delimiter) {
+    display: none;
   }
   .message.compact {
     padding: 9px 10px;
