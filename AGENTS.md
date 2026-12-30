@@ -156,6 +156,10 @@ handle their own toolchain setup.
 
 ## Git and Pull Requests
 
+**Fork updates:** Read [Fork maintenance](docs/agents/fork-maintenance.md)
+before integrating upstream changes, resolving fork patch conflicts, or changing
+the fork's patch set.
+
 1. Check branch state before editing; do not create or switch branches without
    permission (a Codex-managed detached worktree may receive commits; leave
    branch creation to the user or app).
